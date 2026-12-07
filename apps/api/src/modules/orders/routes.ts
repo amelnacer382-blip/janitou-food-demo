@@ -53,16 +53,24 @@ export async function handleOrderRoutes(
         return true;
       }
 
-      const newOrder = janitouStore.createOrder({
-        customerId: body.customerId,
-        deliveryDate: body.deliveryDate,
-        serviceTime: body.serviceTime,
-        items: body.items,
-        deliveryAddress: body.deliveryAddress,
-        notes: body.notes?.trim(),
-      });
+      try {
+        const newOrder = janitouStore.createOrder({
+          customerId: body.customerId,
+          deliveryDate: body.deliveryDate,
+          serviceTime: body.serviceTime,
+          items: body.items,
+          deliveryAddress: body.deliveryAddress,
+          notes: body.notes?.trim(),
+        });
 
-      sendJson(res, 201, { order: newOrder });
+        sendJson(res, 201, { order: newOrder });
+      } catch (error) {
+        if (error instanceof Error && error.message === 'ORDER_CLOSED') {
+          sendError(res, 409, 'Conflict', 'Les commandes sont fermées pour ce jour férié ou d’arrêt.');
+          return true;
+        }
+        throw error;
+      }
       return true;
     }
   }

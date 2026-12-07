@@ -756,6 +756,7 @@
         <option value="FINANCE_MANAGER">Responsable Finance</option>
         <option value="QUALITY_MANAGER">Responsable Qualité</option>
         <option value="CUSTOMER_SUPPORT">Support & Relation Client</option>
+        <option value="READ_ONLY">Auditeur / Lecture seule</option>
       </select>
     </div>
 
@@ -842,6 +843,11 @@
       <li class="nav-item" onclick="switchNavTab('operations')">
         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span>Opérations & Continuité</span>
+      </li>
+      <li class="nav-item" onclick="switchNavTab('hr')">
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>RH, Équipes & Présences (P3)</span>
+        <span style="font-size:0.62rem; padding:2px 6px; border-radius:4px; background:#0f172a; color:#fff; margin-left:auto;">P3</span>
       </li>
 
       <li class="nav-section-label">Documentation & Outils</li>
@@ -950,12 +956,27 @@
       <!-- TAB 2: COMMANDES & ABONNEMENTS -->
       <!-- ============================================== -->
       <section id="tab-orders" class="tab-section">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
           <div>
             <h2 style="font-size:1.25rem; font-weight:800;">Commandes du Jour & Abonnements Clients</h2>
             <p style="color:var(--color-slate-500); font-size:0.85rem;">Flux opérationnel et conversion automatique des abonnements</p>
           </div>
-          <button class="btn-action btn-action-primary" onclick="generateOrdersFromSubscriptions()"><svg class="btn-icon-svg" viewBox="0 0 24 24"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg> Convertir Abonnements en Commandes</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+            <button class="btn-action btn-action-secondary" onclick="openBulkImportModal('customers')">Importer Clients (CSV/JSON)</button>
+            <button class="btn-action btn-action-primary" onclick="generateOrdersFromSubscriptions()"><svg class="btn-icon-svg" viewBox="0 0 24 24"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg> Convertir Abonnements en Commandes</button>
+          </div>
+        </div>
+        <div class="glass-card no-print" style="padding:14px 18px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong style="font-size:0.88rem; color:var(--color-slate-900);">Jours Fériés & Fermetures (Blocage Commandes)</strong>
+              <div id="closedDatesChips" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; font-size:0.78rem; color:var(--color-slate-500);">Chargement...</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="date" id="newClosedDateInput" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+              <button class="btn-action btn-action-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="addClosedDate()">Bloquer cette date</button>
+            </div>
+          </div>
         </div>
         <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px 18px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;" class="no-print">
           <div>
@@ -1008,7 +1029,10 @@
             <h2 style="font-size:1.25rem; font-weight:800;">Comptabilité, Soldes Prépayés & Facturation</h2>
             <p style="color:var(--color-slate-500); font-size:0.85rem;">Suivi des comptes clients, encaissements, soldes et facturation automatique</p>
           </div>
-          <button class="btn-action btn-action-primary" onclick="openPaymentModal()"><svg class="btn-icon-svg" viewBox="0 0 24 24"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg> Encaisser un Règlement</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+            <button class="btn-action btn-action-secondary" onclick="downloadErpAccountingExport()">Export ERP (JSON)</button>
+            <button class="btn-action btn-action-primary" onclick="openPaymentModal()"><svg class="btn-icon-svg" viewBox="0 0 24 24"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg> Encaisser un Règlement</button>
+          </div>
         </div>
 
         <div class="kpi-grid">
@@ -1211,6 +1235,36 @@
             </table>
           </div>
         </div>
+
+        <div class="glass-card">
+          <div class="card-header-bar" style="flex-wrap:wrap; gap:10px;">
+            <div>
+              <div class="card-heading">3. Ateliers & Ordres de Travail (Phase 1)</div>
+              <div class="card-subheading">Capacités des postes, orientation des travaux et suivi d'avancement</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+              <button class="btn-action btn-action-primary" onclick="generateWorkOrdersForToday()">Générer Ordres de Travail du Jour</button>
+            </div>
+          </div>
+          <div style="padding:16px 20px; border-bottom:1px solid var(--color-slate-200); display:flex; gap:8px; flex-wrap:wrap; background:#faf5ee;" class="no-print">
+            <input id="newWorkshopName" placeholder="Nom atelier (ex: Atelier Chaud 2)" style="flex:1; min-width:170px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+            <select id="newWorkshopStation" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;">
+              <option value="CHAUD">CHAUD</option>
+              <option value="FROID">FROID</option>
+              <option value="PATISSERIE">PATISSERIE</option>
+              <option value="CONDITIONNEMENT">CONDITIONNEMENT</option>
+            </select>
+            <input id="newWorkshopCap" type="number" min="10" value="150" placeholder="Capacité portions" style="width:130px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+            <button class="btn-action btn-action-secondary" onclick="createNewWorkshop()">+ Ajouter Atelier</button>
+          </div>
+          <div id="dashWorkshopsList" style="padding:14px 20px; display:flex; gap:10px; flex-wrap:wrap; border-bottom:1px solid #f1f5f9;"></div>
+          <div class="table-container">
+            <table class="modern-table">
+              <thead><tr><th>Recette</th><th>Service</th><th>Poste</th><th>Prévu</th><th>Produit</th><th>Statut</th><th class="no-print">Action</th></tr></thead>
+              <tbody id="dashWorkOrdersBody"><tr><td colspan="7" style="text-align:center;">Chargement...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- ============================================== -->
@@ -1218,13 +1272,30 @@
       <!-- ============================================== -->
       <section id="tab-inventory" class="tab-section">
         <div class="glass-card">
-          <div class="card-header-bar"><div class="card-heading">Inventaire des Ingrédients</div></div>
+          <div class="card-header-bar" style="flex-wrap:wrap; gap:10px;">
+            <div class="card-heading">Inventaire des Ingrédients</div>
+            <button class="btn-action btn-action-secondary no-print" onclick="openBulkImportModal('ingredients')">Importer Ingrédients (CSV/JSON)</button>
+          </div>
           <div class="table-container">
             <table class="modern-table">
               <thead><tr><th>Ingrédient</th><th>Unité</th><th>Stock Actuel</th><th>Seuil Alerte</th><th>Prix Unitaire</th><th>État</th><th class="no-print">Ajustement</th></tr></thead>
               <tbody id="inventoryRows"><tr><td colspan="7" style="text-align:center;">Chargement...</td></tr></tbody>
             </table>
           </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-header-bar" style="flex-wrap:wrap; gap:10px;">
+            <div>
+              <div class="card-heading">Planification Séquentielle des Achats (J-2 Sec / J-1 Frais)</div>
+              <div class="card-subheading">Séparation entre approvisionnements non périssables (J-2) et produits frais (J-1)</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;" class="no-print">
+              <input type="date" id="purchScheduleDate" onchange="loadPurchasingSchedule()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+              <button class="btn-action btn-action-secondary" onclick="loadPurchasingSchedule()">Actualiser</button>
+            </div>
+          </div>
+          <div id="purchasingScheduleBox" style="padding:18px; display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">Chargement...</div>
         </div>
 
         <div class="glass-card">
@@ -1255,6 +1326,32 @@
 
         <div id="deliveryRunsList">
           <div class="glass-card" style="padding:40px; text-align:center; color:var(--color-slate-500);">Chargement...</div>
+        </div>
+
+        <div class="glass-card" style="margin-top:20px;">
+          <div class="card-header-bar" style="flex-wrap:wrap; gap:10px;">
+            <div>
+              <div class="card-heading">Flotte Véhicules & Capacités</div>
+              <div class="card-subheading">Gestion des moyens de livraison affectables aux tournées</div>
+            </div>
+          </div>
+          <div style="padding:14px 20px; border-bottom:1px solid var(--color-slate-200); display:flex; gap:8px; flex-wrap:wrap; background:#faf5ee;" class="no-print">
+            <input id="newVehLabel" placeholder="Libellé (ex: Van Frigo 2)" style="flex:1; min-width:160px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+            <select id="newVehType" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;">
+              <option value="VAN">VAN</option>
+              <option value="MOTO">MOTO</option>
+              <option value="TRUCK">TRUCK</option>
+            </select>
+            <input id="newVehCap" type="number" min="10" value="120" placeholder="Max portions" style="width:120px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+            <input id="newVehPlate" placeholder="Matricule" style="width:130px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+            <button class="btn-action btn-action-primary" onclick="createNewVehicle()">+ Ajouter Véhicule</button>
+          </div>
+          <div class="table-container">
+            <table class="modern-table">
+              <thead><tr><th>Véhicule</th><th>Type</th><th>Capacité Max</th><th>Matricule</th><th>État</th></tr></thead>
+              <tbody id="vehiclesTableBody"><tr><td colspan="5" style="text-align:center;">Chargement...</td></tr></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -1329,6 +1426,30 @@
             <table class="modern-table">
               <thead><tr><th>ID Appareil</th><th>Utilisateur</th><th>Nom</th><th>Expiration</th><th class="no-print">Action</th></tr></thead>
               <tbody id="trustedDevicesTableBody"><tr><td colspan="5" style="text-align:center;">Chargement...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-card" style="margin-top:18px;">
+          <div class="card-header-bar" style="flex-wrap:wrap; gap:10px;">
+            <div>
+              <div class="card-heading">Sauvegardes & Restauration Complète (ADMIN)</div>
+              <div class="card-subheading">Vérification d'intégrité SHA-256 / AES-256-GCM et restauration contrôlée</div>
+            </div>
+            <div style="display:flex; gap:8px;" class="no-print">
+              <button class="btn-action btn-action-secondary" onclick="loadSystemBackupsList()">Actualiser Liste</button>
+              <button class="btn-action btn-action-primary" onclick="downloadBackup()">Télécharger Sauvegarde</button>
+            </div>
+          </div>
+          <div style="padding:16px 20px; border-bottom:1px solid var(--color-slate-200); display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:#fff7ed;" class="no-print">
+            <input type="file" id="restoreBackupFileInput" accept=".json" style="font-size:0.8rem;" />
+            <input type="password" id="restoreAdminPassword" placeholder="Mot de passe ADMIN (ré-auth)" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem; min-width:210px;" />
+            <button class="btn-action" style="background:#b91c1c; color:#fff;" onclick="restoreSystemBackupFromFile()">Restaurer la Base</button>
+          </div>
+          <div class="table-container">
+            <table class="modern-table">
+              <thead><tr><th>Fichier</th><th>Date</th><th>Taille</th><th>Chiffrement</th><th>Intégrité SHA-256</th></tr></thead>
+              <tbody id="systemBackupsTableBody"><tr><td colspan="5" style="text-align:center;">Chargement...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1454,8 +1575,9 @@
             <h2 style="font-size:1.25rem; font-weight:800;">Constructeur Dynamique de Rapports (Phase 2)</h2>
             <p style="color:var(--color-slate-500); font-size:0.85rem;">Agrégation multicritères personnalisée avec projection financière et export CSV instantané</p>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn-action btn-action-secondary" onclick="downloadPhase2CustomReportCsv()"><svg class="btn-icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Exporter en CSV</button>
+            <button class="btn-action btn-action-secondary" onclick="downloadPhase2CustomReportExcel()"><svg class="btn-icon-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Exporter Excel (.xls)</button>
             <button class="btn-action btn-action-primary" onclick="runPhase2CustomReport()"><svg class="btn-icon-svg" viewBox="0 0 24 24"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg> Générer le Rapport</button>
           </div>
         </div>
@@ -1646,6 +1768,94 @@
         </div>
       </section>
 
+      <!-- ============================================== -->
+      <!-- TAB 17: RH, ÉQUIPES & PRÉSENCES (PHASE 3) -->
+      <!-- ============================================== -->
+      <section id="tab-hr" class="tab-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="font-size:1.25rem; font-weight:800;">Module RH / Atelier — Plannings & Présences (Phase 3)</h2>
+            <p style="color:var(--color-slate-500); font-size:0.85rem;">Affectation du personnel aux postes, suivi des shifts et pointage quotidien</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;" class="no-print">
+            <input type="date" id="hrFilterDate" onchange="loadHrDashboard()" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+            <button class="btn-action btn-action-primary" onclick="loadHrDashboard()">Actualiser RH</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="hrSummaryGrid">
+          <div class="kpi-card" style="--card-accent:#3b82f6;"><div class="kpi-header"><span class="kpi-title">Effectif Actif</span></div><div class="kpi-value" id="hrKpiTotal">-</div></div>
+          <div class="kpi-card" style="--card-accent:var(--color-primary);"><div class="kpi-header"><span class="kpi-title">Shifts Planifiés</span></div><div class="kpi-value" id="hrKpiShifts">-</div></div>
+          <div class="kpi-card" style="--card-accent:#10b981;"><div class="kpi-header"><span class="kpi-title">Présents</span></div><div class="kpi-value" id="hrKpiPresent">-</div></div>
+          <div class="kpi-card" style="--card-accent:#ef4444;"><div class="kpi-header"><span class="kpi-title">Retards / Absents</span></div><div class="kpi-value" id="hrKpiAbs">-</div></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:18px;">
+          <div class="glass-card">
+            <div class="card-header-bar"><div class="card-heading">Plannings / Shifts Atelier</div></div>
+            <div style="padding:14px 18px; border-bottom:1px solid var(--color-slate-200); display:flex; gap:8px; flex-wrap:wrap; background:#faf5ee;" class="no-print">
+              <select id="hrShiftStaffSelect" style="flex:1; min-width:140px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;"></select>
+              <select id="hrShiftStation" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;">
+                <option value="CHAUD">CHAUD</option>
+                <option value="FROID">FROID</option>
+                <option value="PATISSERIE">PATISSERIE</option>
+                <option value="CONDITIONNEMENT">CONDITIONNEMENT</option>
+                <option value="LIVRAISON">LIVRAISON</option>
+                <option value="ADMINISTRATION">ADMINISTRATION</option>
+              </select>
+              <input id="hrShiftStart" value="06:00" style="width:72px; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+              <input id="hrShiftEnd" value="14:00" style="width:72px; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+              <button class="btn-action btn-action-primary" onclick="createHrShift()">+ Planifier</button>
+            </div>
+            <div class="table-container">
+              <table class="modern-table">
+                <thead><tr><th>Collaborateur</th><th>Poste</th><th>Horaires</th><th>Statut</th><th class="no-print">Action</th></tr></thead>
+                <tbody id="hrShiftsTableBody"><tr><td colspan="5" style="text-align:center;">Chargement...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-header-bar"><div class="card-heading">Pointage & Présences</div></div>
+            <div style="padding:14px 18px; border-bottom:1px solid var(--color-slate-200); display:flex; gap:8px; flex-wrap:wrap; background:#faf5ee;" class="no-print">
+              <select id="hrAttStaffSelect" style="flex:1; min-width:140px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;"></select>
+              <select id="hrAttStatus" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;">
+                <option value="PRESENT">PRESENT</option>
+                <option value="LATE">RETARD</option>
+                <option value="ABSENT">ABSENT</option>
+                <option value="LEAVE">CONGÉ</option>
+              </select>
+              <input id="hrAttHours" type="number" step="0.5" min="0" value="8" style="width:72px; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.8rem;" />
+              <button class="btn-action btn-action-primary" onclick="recordHrAttendance()">Enregistrer</button>
+            </div>
+            <div class="table-container">
+              <table class="modern-table">
+                <thead><tr><th>Collaborateur</th><th>Statut</th><th>Heures</th><th>Enregistré</th></tr></thead>
+                <tbody id="hrAttendanceTableBody"><tr><td colspan="4" style="text-align:center;">Chargement...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Modal Import en Masse Clients / Ingrédients -->
+  <div class="modal-backdrop" id="bulkImportModal">
+    <div class="modal-sheet" style="max-width:640px;">
+      <div class="modal-sheet-header">
+        <h3 style="font-size:1.15rem; font-weight:800;" id="bulkImportTitle">Import en Masse</h3>
+        <button onclick="closeBulkImportModal()" style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div style="padding:20px;">
+        <p id="bulkImportHint" style="font-size:0.8rem; color:var(--color-slate-600); margin-bottom:10px;"></p>
+        <textarea id="bulkImportTextarea" rows="8" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-family:var(--font-mono); font-size:0.78rem;"></textarea>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+          <button type="button" class="btn-action btn-action-secondary" onclick="closeBulkImportModal()">Annuler</button>
+          <button type="button" class="btn-action btn-action-primary" onclick="submitBulkImport()">Importer</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2061,21 +2271,22 @@
         'phase2-delivery': "Optimisation des Tournées & Dispatch Multi-Véhicules (Phase 2)",
         'phase2-reports': "Constructeur Dynamique de Rapports & Export CSV (Phase 2)",
         'phase2-ledger': "Grand Livre Comptable Immuable & Audit SHA-256 (Phase 2)",
-        operations: "Opérations Terrain, Partenaires & Continuité"
+        operations: "Opérations Terrain, Partenaires & Continuité",
+        hr: "Module RH / Atelier — Plannings & Présences (Phase 3)"
       };
       document.getElementById('pageTitleHeading').innerText = titles[tabId] || "JANITOU FOOD";
 
       if (tabId === 'overview') loadFinancials();
-      if (tabId === 'orders') loadOrdersList();
+      if (tabId === 'orders') { loadOrdersList(); loadClosedDates(); }
       if (tabId === 'billing') loadBilling();
       if (tabId === 'recipes') loadRecipeStudio();
       if (tabId === 'weekly') { loadWeeklyCalendar(); checkMenuRules(); }
       if (tabId === 'kds') loadKdsBatches();
       if (tabId === 'kitchen') loadKitchenSheet();
-      if (tabId === 'inventory') { loadInventoryData(); loadPOs(); }
+      if (tabId === 'inventory') { loadInventoryData(); loadPOs(); loadPurchasingSchedule(); }
       if (tabId === 'logistics') loadLogisticsRuns();
       if (tabId === 'reports') loadReports();
-      if (tabId === 'audit') { loadAuditLogs(); loadTrustedDevicesTable(); }
+      if (tabId === 'audit') { loadAuditLogs(); loadTrustedDevicesTable(); loadSystemBackupsList(); }
       if (tabId === 'phase2-rules') loadPhase2Rules();
       if (tabId === 'phase2-delivery') {
         initPhase2DeliveryView();
@@ -2084,18 +2295,20 @@
       if (tabId === 'phase2-reports') initPhase2ReportsView();
       if (tabId === 'phase2-ledger') loadPhase2Ledger();
       if (tabId === 'operations') loadOperationsDashboard();
+      if (tabId === 'hr') loadHrDashboard();
     }
 
     const ROLE_ALLOWED_TABS = {
       ADMIN: null,
       OPERATIONS_MANAGER: null,
-      CHEF_KITCHEN: ['orders', 'recipes', 'weekly', 'kds', 'kitchen', 'operations'],
+      CHEF_KITCHEN: ['orders', 'recipes', 'weekly', 'kds', 'kitchen', 'operations', 'hr'],
       PURCHASING_MANAGER: ['recipes', 'kitchen', 'inventory', 'operations'],
       PACKING_LOGISTICS: ['orders', 'kds', 'kitchen', 'logistics', 'operations'],
       DELIVERY_DRIVER: ['logistics', 'operations'],
       FINANCE_MANAGER: ['overview', 'orders', 'billing', 'inventory', 'reports', 'audit', 'phase2-reports', 'phase2-ledger', 'operations'],
       QUALITY_MANAGER: ['overview', 'recipes', 'weekly', 'kds', 'kitchen', 'logistics', 'reports', 'audit', 'phase2-rules', 'operations'],
       CUSTOMER_SUPPORT: ['orders', 'billing', 'weekly', 'logistics', 'operations'],
+      READ_ONLY: ['overview', 'orders', 'billing', 'recipes', 'weekly', 'kds', 'kitchen', 'inventory', 'logistics', 'reports', 'audit', 'operations', 'hr'],
     };
 
     function applyStaffRoleUi(realRole, fullName) {
@@ -2117,6 +2330,7 @@
         FINANCE_MANAGER: 'billing',
         QUALITY_MANAGER: 'weekly',
         CUSTOMER_SUPPORT: 'orders',
+        READ_ONLY: 'overview',
       };
       const targetTab = defaultTabByRole[realRole];
       if (targetTab) {
@@ -2124,7 +2338,7 @@
       }
       if (fullName) {
         const roleBox = document.querySelector('.role-label');
-        if (roleBox) roleBox.textContent = `Connecté : ${fullName}`;
+        if (roleBox) roleBox.textContent = realRole === 'READ_ONLY' ? `Lecture seule : ${fullName}` : `Connecté : ${fullName}`;
       }
     }
 
@@ -2582,7 +2796,10 @@
             <td><strong>${i.totalAmount.toLocaleString('fr-DZ')} DZD</strong></td>
             <td>${i.paidAmount.toLocaleString('fr-DZ')} DZD</td>
             <td><span class="chip chip-${i.status === 'PAID' ? 'success' : (i.status === 'PARTIALLY_PAID' ? 'production' : 'danger')}">${i.status}</span></td>
-            <td class="no-print"><button class="btn-action btn-action-secondary" style="padding:4px 8px; font-size:0.74rem; color:#047857;" onclick="sendInvoiceWhatsApp('${i.id}')">WhatsApp Facture</button></td>
+            <td class="no-print" style="white-space:nowrap;">
+              <button class="btn-action btn-action-secondary" style="padding:4px 8px; font-size:0.74rem;" onclick="openPrintableInvoice('${escapeHtml(i.id)}')">Imprimer</button>
+              <button class="btn-action btn-action-secondary" style="padding:4px 8px; font-size:0.74rem; color:#047857; margin-left:4px;" onclick="sendInvoiceWhatsApp('${i.id}')">WhatsApp Facture</button>
+            </td>
           </tr>
         `;
       }).join('');
@@ -2784,9 +3001,106 @@
     }
     function closeEmergencyPackageModal() { document.getElementById('emergencyPackageModal').classList.remove('active'); }
 
-    function downloadBackup() {
-      showToast('Téléchargement de la sauvegarde JSON en cours...');
-      window.location.href = API + '/system/backup';
+    async function downloadBlobFromFetch(url, options, filename, successMsg) {
+      const res = await fetch(url, options);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `Erreur HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const objUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(objUrl);
+      if (successMsg) showToast(successMsg);
+    }
+
+    async function downloadBackup() {
+      const pwd = prompt('Confirmez votre mot de passe ADMIN pour télécharger la sauvegarde :');
+      if (!pwd) return;
+      try {
+        await downloadBlobFromFetch(
+          API + '/system/backup',
+          { headers: { 'X-Reauth-Password': pwd } },
+          `janitou-backup-${getTodayIso()}.json`,
+          'Sauvegarde téléchargée avec succès !'
+        );
+        loadSystemBackupsList();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadSystemBackupsList() {
+      const tbody = document.getElementById('systemBackupsTableBody');
+      if (!tbody) return;
+      try {
+        const res = await fetch(API + '/system/backups');
+        if (!res.ok) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--color-slate-400);">Liste réservée au profil ADMIN.</td></tr>';
+          return;
+        }
+        const data = await res.json();
+        const list = data.backups || [];
+        tbody.innerHTML = list.length
+          ? list.map(b => `<tr>
+              <td><code>${escapeHtml(b.fileName)}</code></td>
+              <td>${new Date(b.createdAt).toLocaleString('fr-DZ')}</td>
+              <td>${(b.sizeBytes / 1024).toFixed(1)} Ko</td>
+              <td>${b.encrypted ? '<span class="chip chip-confirmed">AES-256-GCM</span>' : '<span class="chip" style="background:#e2e8f0;">JSON</span>'}</td>
+              <td>${b.integrityOk ? '<span class="chip chip-success">SHA-256 OK</span>' : '<span class="chip chip-danger">Échec</span>'}</td>
+            </tr>`).join('')
+          : '<tr><td colspan="5" style="text-align:center; color:var(--color-slate-400);">Aucun fichier de sauvegarde disque enregistré.</td></tr>';
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#ef4444;">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    async function restoreSystemBackupFromFile() {
+      const fileInput = document.getElementById('restoreBackupFileInput');
+      const pwd = document.getElementById('restoreAdminPassword')?.value || '';
+      const file = fileInput?.files?.[0];
+      if (!file) { showToast('Sélectionnez un fichier .json de sauvegarde', 'error'); return; }
+      if (!pwd) { showToast('Mot de passe ADMIN requis pour restaurer', 'error'); return; }
+      try {
+        const text = await file.text();
+        const payload = JSON.parse(text);
+        const res = await fetch(API + '/system/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Reauth-Password': pwd },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Restauration refusée');
+        document.getElementById('restoreAdminPassword').value = '';
+        showToast(data.message || 'Restauration réussie !');
+        initPlatform();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function openPrintableInvoice(invoiceId) {
+      try {
+        const res = await fetch(`${API}/accounting/invoices/${encodeURIComponent(invoiceId)}/printable`);
+        if (!res.ok) throw new Error('Facture introuvable');
+        const html = await res.text();
+        const win = window.open('', '_blank', 'width=820,height=720');
+        if (!win) { showToast('Autorisez les pop-ups pour imprimer', 'error'); return; }
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function downloadErpAccountingExport() {
+      try {
+        await downloadBlobFromFetch(API + '/integrations/erp/export', {}, `janitou-erp-${getTodayIso()}.json`, 'Export ERP comptable téléchargé !');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function openLabelModal() {
@@ -2870,16 +3184,68 @@
         notes: document.getElementById('formNotes').value
       };
 
-      await fetch(API + '/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      try {
+        const res = await fetch(API + '/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Impossible de créer la commande');
+        closeNewOrderModal();
+        loadOrdersList();
+        loadFinancials();
+        showToast('Commande créée avec succès !');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
 
-      closeNewOrderModal();
-      loadOrdersList();
-      loadFinancials();
-      showToast('Commande créée avec succès !');
+    let cachedClosedDates = [];
+    async function loadClosedDates() {
+      const box = document.getElementById('closedDatesChips');
+      if (!box) return;
+      try {
+        const res = await fetch(API + '/simple/settings');
+        if (!res.ok) { box.textContent = 'Lecture réservée aux managers.'; return; }
+        const data = await res.json();
+        cachedClosedDates = data.settings?.closedDates || [];
+        box.innerHTML = cachedClosedDates.length
+          ? cachedClosedDates.map(d => `<span class="chip chip-danger">${escapeHtml(d)} <button type="button" onclick="removeClosedDate('${escapeHtml(d)}')" style="border:none; background:none; color:#991b1b; font-weight:800; cursor:pointer; margin-left:4px;">&times;</button></span>`).join('')
+          : '<span>Aucun jour férié bloqué.</span>';
+      } catch (_) {}
+    }
+
+    async function addClosedDate() {
+      const val = document.getElementById('newClosedDateInput')?.value;
+      if (!val) { showToast('Sélectionnez une date', 'error'); return; }
+      const next = Array.from(new Set([...cachedClosedDates, val])).sort();
+      try {
+        const res = await fetch(API + '/simple/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ closedDates: next }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Modification refusée');
+        document.getElementById('newClosedDateInput').value = '';
+        showToast(`Date ${val} bloquée pour les commandes.`);
+        loadClosedDates();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function removeClosedDate(dateStr) {
+      const next = cachedClosedDates.filter(d => d !== dateStr);
+      try {
+        const res = await fetch(API + '/simple/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ closedDates: next }),
+        });
+        if (!res.ok) throw new Error('Modification refusée');
+        showToast(`Date ${dateStr} débloquée.`);
+        loadClosedDates();
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function loadKitchenSheet() {
@@ -2912,6 +3278,85 @@
           </tr>
         `;
       }).join('');
+      await loadKitchenWorkshopsAndOrders();
+    }
+
+    async function loadKitchenWorkshopsAndOrders() {
+      const today = getTodayIso();
+      try {
+        const [wRes, woRes] = await Promise.all([
+          fetch(API + '/production/workshops').then(r => r.json()),
+          fetch(`${API}/production/work-orders?date=${today}`).then(r => r.json()),
+        ]);
+        const ws = wRes.workshops || [];
+        const wos = woRes.workOrders || [];
+        const wsBox = document.getElementById('dashWorkshopsList');
+        if (wsBox) {
+          wsBox.innerHTML = ws.map(w => `<span class="chip chip-confirmed">${escapeHtml(w.name)} (${escapeHtml(w.station)} · max ${w.capacityPortions})</span>`).join('') || '<span style="color:var(--color-slate-400);">Aucun atelier configuré.</span>';
+        }
+        const woBody = document.getElementById('dashWorkOrdersBody');
+        if (woBody) {
+          woBody.innerHTML = wos.length
+            ? wos.map(o => `<tr>
+                <td><strong>${escapeHtml(o.recipeName)}</strong></td>
+                <td>${escapeHtml(o.serviceTime)}</td>
+                <td><span class="chip" style="background:#e2e8f0;">${escapeHtml(o.station)}</span></td>
+                <td>${o.plannedPortions}</td>
+                <td><strong>${o.producedPortions}</strong></td>
+                <td><span class="chip ${o.status === 'COMPLETED' ? 'chip-success' : 'chip-production'}">${escapeHtml(o.status)}</span></td>
+                <td class="no-print">
+                  ${o.status !== 'COMPLETED' ? `<button class="btn-action btn-action-secondary" style="padding:3px 9px; font-size:0.74rem;" onclick="completeWorkOrder('${escapeHtml(o.id)}', ${o.plannedPortions})">Clôturer</button>` : 'Terminé'}
+                </td>
+              </tr>`).join('')
+            : '<tr><td colspan="7" style="text-align:center; color:var(--color-slate-400);">Aucun ordre de travail généré pour aujourd’hui.</td></tr>';
+        }
+      } catch (_) {}
+    }
+
+    async function createNewWorkshop() {
+      const name = document.getElementById('newWorkshopName')?.value.trim();
+      const station = document.getElementById('newWorkshopStation')?.value || 'CHAUD';
+      const capacityPortions = parseInt(document.getElementById('newWorkshopCap')?.value || '0', 10);
+      if (!name || capacityPortions <= 0) { showToast('Nom et capacité requis', 'error'); return; }
+      try {
+        const res = await fetch(API + '/production/workshops', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, station, capacityPortions }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Création refusée');
+        document.getElementById('newWorkshopName').value = '';
+        showToast('Atelier enregistré !');
+        loadKitchenWorkshopsAndOrders();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function generateWorkOrdersForToday() {
+      try {
+        const res = await fetch(API + '/production/work-orders/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: getTodayIso() }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Génération refusée');
+        showToast(`${data.created || 0} nouvel(s) ordre(s) généré(s).`);
+        loadKitchenWorkshopsAndOrders();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function completeWorkOrder(id, plannedPortions) {
+      try {
+        const res = await fetch(`${API}/production/work-orders/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ producedPortions: plannedPortions, status: 'COMPLETED' }),
+        });
+        if (!res.ok) throw new Error('Mise à jour refusée');
+        showToast('Ordre de travail clôturé.');
+        loadKitchenWorkshopsAndOrders();
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function triggerAutoPurchase() {
@@ -2992,15 +3437,44 @@
       }
     }
 
+    async function loadPurchasingSchedule() {
+      const dateEl = document.getElementById('purchScheduleDate');
+      if (dateEl && !dateEl.value) dateEl.value = getTodayIso();
+      const date = dateEl?.value || getTodayIso();
+      const box = document.getElementById('purchasingScheduleBox');
+      if (!box) return;
+      try {
+        const s = await fetch(`${API}/purchasing/schedule?date=${encodeURIComponent(date)}`).then(r => r.json());
+        const renderGroup = (title, targetDate, items, color) => `
+          <div style="border:1px solid #e2e8f0; border-radius:10px; padding:14px; background:#fff;">
+            <div style="font-weight:800; color:${color}; margin-bottom:6px;">${title} — Prévu le ${escapeHtml(targetDate || '')}</div>
+            ${(items || []).length
+              ? items.map(it => `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #f1f5f9; font-size:0.82rem;">
+                  <span>${escapeHtml(it.ingredientName)}</span>
+                  <strong>${it.quantityRequired} ${escapeHtml(it.unit)}</strong>
+                </div>`).join('')
+              : '<div style="font-size:0.8rem; color:var(--color-slate-400);">Aucun besoin pour cette phase.</div>'}
+          </div>`;
+        box.innerHTML =
+          renderGroup('J-2 Matières Non Périssables (Sec)', s.jMinus2Date, s.jMinus2NonPerishable, '#0369a1') +
+          renderGroup('J-1 Matières Fraîches (Périssables)', s.jMinus1Date, s.jMinus1Fresh, '#b45309');
+      } catch (err) {
+        box.innerHTML = `<div style="color:#ef4444;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
     async function loadLogisticsRuns() {
       const today = getTodayIso();
-      const [rRes, oRes] = await Promise.all([
+      const [rRes, oRes, vRes] = await Promise.all([
         fetch(`${API}/delivery/runs?date=${today}`).then(r => r.json()),
-        fetch(API + '/orders').then(r => r.json())
+        fetch(API + '/orders').then(r => r.json()),
+        fetch(API + '/delivery/vehicles').then(r => r.ok ? r.json() : ({ vehicles: [] })).catch(() => ({ vehicles: [] })),
       ]);
 
       const runs = rRes.deliveryRuns || [];
       const allOrders = oRes.orders || [];
+      const vehicles = vRes.vehicles || [];
+      renderVehiclesTable(vehicles);
       const container = document.getElementById('deliveryRunsList');
 
       if (runs.length === 0) {
@@ -3012,14 +3486,32 @@
         return;
       }
 
-      container.innerHTML = runs.map(run => `
+      const compEntries = await Promise.all(
+        runs.map(async (run) => {
+          try {
+            const c = await fetch(`${API}/delivery/runs/${encodeURIComponent(run.id)}/compensation`).then(r => r.ok ? r.json() : null);
+            return [run.id, c?.compensation];
+          } catch { return [run.id, null]; }
+        })
+      );
+      const compMap = Object.fromEntries(compEntries);
+
+      container.innerHTML = runs.map(run => {
+        const comp = compMap[run.id];
+        const compLabel = comp ? ` · Rémunération : <strong>${(comp.totalCompensation ?? 0).toLocaleString('fr-DZ')} DZD</strong>` : '';
+        const vehLabel = run.vehicleLabel ? ` · Véhicule : <strong>${escapeHtml(run.vehicleLabel)}</strong> (${run.loadPortions ?? 0}/${run.capacityMaxPortions ?? '-'} port.)` : '';
+        return `
         <div class="glass-card" style="margin-bottom:20px;">
-          <div class="card-header-bar">
+          <div class="card-header-bar" style="flex-wrap:wrap; gap:10px;">
             <div>
-              <div class="card-heading">Tournée ${run.serviceTime === 'LUNCH' ? 'Déjeuner' : 'Dîner'} • Chauffeur : ${run.driverName} (<a href="tel:${run.driverPhone}" style="color:#059669; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;"><svg class="btn-icon-svg" style="color:#059669; width:13px; height:13px;" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> ${run.driverPhone}</a>)</div>
-              <div class="card-subheading">${run.stops.length} points de distribution</div>
+              <div class="card-heading">Tournée ${run.serviceTime === 'LUNCH' ? 'Déjeuner' : 'Dîner'} • Chauffeur : ${escapeHtml(run.driverName)} (<a href="tel:${escapeHtml(run.driverPhone)}" style="color:#059669; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;"><svg class="btn-icon-svg" style="color:#059669; width:13px; height:13px;" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> ${escapeHtml(run.driverPhone)}</a>)</div>
+              <div class="card-subheading">${run.stops.length} points de distribution${vehLabel}${compLabel}</div>
             </div>
-            <span class="chip chip-${run.status === 'COMPLETED' ? 'success' : 'production'}">${run.status}</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;" class="no-print">
+              ${vehicles.length ? `<select id="vehSel_${escapeHtml(run.id)}" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.74rem;">${vehicles.map(v => `<option value="${escapeHtml(v.id)}" ${run.vehicleId === v.id ? 'selected' : ''}>${escapeHtml(v.label)} (${v.capacityMaxPortions})</option>`).join('')}</select><button class="btn-action btn-action-secondary" style="padding:4px 8px; font-size:0.74rem;" onclick="assignVehicleToRun('${escapeHtml(run.id)}')">Affecter</button>` : ''}
+              <button class="btn-action btn-action-secondary" style="padding:4px 8px; font-size:0.74rem;" onclick="transferDeliveryRunPrompt('${escapeHtml(run.id)}')">Transférer Tournée</button>
+              <span class="chip chip-${run.status === 'COMPLETED' ? 'success' : 'production'}">${run.status}</span>
+            </div>
           </div>
           <div class="table-container">
             <table class="modern-table">
@@ -3045,11 +3537,11 @@
                     <tr>
                       <td><strong>#${s.sequence}</strong></td>
                       <td>
-                        <strong>${clientName}</strong><br>
-                        ${clientPhone ? `<a href="tel:${clientPhone}" style="color:#059669; font-size:0.8rem; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;"><svg class="btn-icon-svg" style="color:#059669; width:12px; height:12px;" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> ${clientPhone}</a>` : ''}
+                        <strong>${escapeHtml(clientName)}</strong><br>
+                        ${clientPhone ? `<a href="tel:${escapeHtml(clientPhone)}" style="color:#059669; font-size:0.8rem; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;"><svg class="btn-icon-svg" style="color:#059669; width:12px; height:12px;" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> ${escapeHtml(clientPhone)}</a>` : ''}
                       </td>
                       <td>
-                        <small>${address}</small><br>
+                        <small>${escapeHtml(address)}</small><br>
                         <a href="${mapsUrl}" target="_blank" style="display:inline-flex; align-items:center; gap:4px; margin-top:4px; font-size:0.75rem; color:#2563eb; font-weight:700; text-decoration:none;"><svg class="btn-icon-svg" style="color:#2563eb; width:12px; height:12px;" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> Navigation GPS Google Maps</a>
                       </td>
                       <td><span class="chip chip-${s.deliveryStatus === 'DELIVERED' ? 'success' : 'danger'}">${s.deliveryStatus}</span></td>
@@ -3063,7 +3555,77 @@
             </table>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
+    }
+
+    function renderVehiclesTable(vehicles) {
+      const tbody = document.getElementById('vehiclesTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = vehicles.length
+        ? vehicles.map(v => `<tr>
+            <td><strong>${escapeHtml(v.label)}</strong></td>
+            <td><span class="chip" style="background:#e2e8f0;">${escapeHtml(v.type)}</span></td>
+            <td>${v.capacityMaxPortions} portions</td>
+            <td>${escapeHtml(v.plate || '-')}</td>
+            <td><span class="chip ${v.isActive ? 'chip-success' : 'chip-danger'}">${v.isActive ? 'ACTIF' : 'INACTIF'}</span></td>
+          </tr>`).join('')
+        : '<tr><td colspan="5" style="text-align:center;">Aucun véhicule enregistré.</td></tr>';
+    }
+
+    async function createNewVehicle() {
+      const label = document.getElementById('newVehLabel')?.value.trim();
+      const type = document.getElementById('newVehType')?.value || 'VAN';
+      const capacityMaxPortions = parseInt(document.getElementById('newVehCap')?.value || '0', 10);
+      const plate = document.getElementById('newVehPlate')?.value.trim() || undefined;
+      if (!label || capacityMaxPortions <= 0) { showToast('Libellé et capacité requis', 'error'); return; }
+      try {
+        const res = await fetch(API + '/delivery/vehicles', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ label, type, capacityMaxPortions, plate }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Création refusée');
+        document.getElementById('newVehLabel').value = '';
+        showToast('Véhicule ajouté !');
+        loadLogisticsRuns();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function assignVehicleToRun(runId) {
+      const vehicleId = document.getElementById(`vehSel_${runId}`)?.value;
+      if (!vehicleId) return;
+      try {
+        const res = await fetch(`${API}/delivery/runs/${encodeURIComponent(runId)}/assign-vehicle`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ vehicleId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Affectation impossible');
+        showToast('Véhicule affecté à la tournée.');
+        loadLogisticsRuns();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function transferDeliveryRunPrompt(runId) {
+      const newDriverName = prompt('Nom du nouveau chauffeur :');
+      if (!newDriverName) return;
+      const newDriverPhone = prompt('Téléphone du nouveau chauffeur :', '0550 00 00 00');
+      if (!newDriverPhone) return;
+      const reason = prompt('Motif du transfert :', 'Indisponibilité chauffeur') || 'Indisponibilité chauffeur';
+      try {
+        const res = await fetch(`${API}/delivery/runs/${encodeURIComponent(runId)}/transfer`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newDriverName, newDriverPhone, reason }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Transfert refusé');
+        showToast(data.message || 'Tournée transférée !');
+        loadLogisticsRuns();
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function markDelivered(runId, stopId) {
@@ -3094,12 +3656,12 @@
 
     function exportProductionCsv() {
       const today = getTodayIso();
-      window.location.href = `${API}/export/production?date=${today}`;
+      void downloadBlobFromFetch(`${API}/export/production?date=${today}`, {}, `production-${today}.csv`, 'Fiche production CSV exportée !').catch(e => showToast(e.message, 'error'));
     }
 
     function exportDeliveryCsv() {
       const today = getTodayIso();
-      window.location.href = `${API}/export/delivery?date=${today}`;
+      void downloadBlobFromFetch(`${API}/export/delivery?date=${today}`, {}, `manifeste-livraison-${today}.csv`, 'Manifeste livraison CSV exporté !').catch(e => showToast(e.message, 'error'));
     }
     function exportTableToCsv(tbodyId, filename) {
       const tbody = document.getElementById(tbodyId);
@@ -3845,25 +4407,29 @@
       const startDate = document.getElementById('p2ReportStart').value;
       const endDate = document.getElementById('p2ReportEnd').value;
       const customerId = document.getElementById('p2ReportCustomer').value || undefined;
-
       try {
-        const response = await fetch(API + '/reports/custom-builder/csv', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, startDate, endDate, customerId })
-        });
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `rapport-personnalise-${startDate}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        showToast('Export CSV téléchargé avec succès !');
-      } catch (err) {
-        showToast('Erreur export CSV : ' + err.message, 'error');
-      }
+        await downloadBlobFromFetch(
+          API + '/reports/custom-builder/csv',
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, startDate, endDate, customerId }) },
+          `rapport-personnalise-${startDate}.csv`,
+          'Export CSV téléchargé avec succès !'
+        );
+      } catch (err) { showToast('Erreur export CSV : ' + err.message, 'error'); }
+    }
+
+    async function downloadPhase2CustomReportExcel() {
+      const title = document.getElementById('p2ReportTitle').value;
+      const startDate = document.getElementById('p2ReportStart').value;
+      const endDate = document.getElementById('p2ReportEnd').value;
+      const customerId = document.getElementById('p2ReportCustomer').value || undefined;
+      try {
+        await downloadBlobFromFetch(
+          API + '/reports/custom-builder/excel',
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, startDate, endDate, customerId }) },
+          `rapport-personnalise-${startDate}.xls`,
+          'Export Excel (.xls) téléchargé avec succès !'
+        );
+      } catch (err) { showToast('Erreur export Excel : ' + err.message, 'error'); }
     }
 
     async function loadPhase2Ledger() {
@@ -4250,6 +4816,172 @@
         if (!res.ok) throw new Error(data.message || 'Conflits non résolus');
         showToast('Incident réconcilié et clôturé');
         loadDashEmergency();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // ========================================================
+    // Module RH / Atelier (Phase 3) & Imports en masse
+    // ========================================================
+    async function loadHrDashboard() {
+      const dateEl = document.getElementById('hrFilterDate');
+      if (dateEl && !dateEl.value) dateEl.value = getTodayIso();
+      const date = dateEl?.value || getTodayIso();
+      try {
+        const [sumRes, shiftRes, attRes, staffRes] = await Promise.all([
+          fetch(`${API}/hr/summary?date=${encodeURIComponent(date)}`).then(r => r.json()),
+          fetch(`${API}/hr/shifts?date=${encodeURIComponent(date)}`).then(r => r.json()),
+          fetch(`${API}/hr/attendance?date=${encodeURIComponent(date)}`).then(r => r.json()),
+          fetch(API + '/hr/staff').then(r => r.ok ? r.json() : ({ staff: [] })),
+        ]);
+        const s = sumRes.summary || {};
+        document.getElementById('hrKpiTotal').innerText = s.totalStaff ?? 0;
+        document.getElementById('hrKpiShifts').innerText = s.scheduledShifts ?? 0;
+        document.getElementById('hrKpiPresent').innerText = s.presentCount ?? 0;
+        document.getElementById('hrKpiAbs').innerText = (s.lateCount ?? 0) + (s.absentCount ?? 0);
+
+        const staffList = staffRes.staff || [];
+        const staffOpts = staffList.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.fullName)} (${escapeHtml(u.role)})</option>`).join('');
+        ['hrShiftStaffSelect', 'hrAttStaffSelect'].forEach(selId => {
+          const el = document.getElementById(selId);
+          if (el && staffOpts) el.innerHTML = staffOpts;
+        });
+
+        const shifts = shiftRes.shifts || [];
+        document.getElementById('hrShiftsTableBody').innerHTML = shifts.length
+          ? shifts.map(sh => `<tr>
+              <td><strong>${escapeHtml(sh.staffName)}</strong></td>
+              <td><span class="chip" style="background:#e2e8f0;">${escapeHtml(sh.station)}</span></td>
+              <td>${escapeHtml(sh.startTime)} - ${escapeHtml(sh.endTime)}</td>
+              <td><span class="chip ${sh.status === 'COMPLETED' ? 'chip-success' : 'chip-production'}">${escapeHtml(sh.status)}</span></td>
+              <td class="no-print">${sh.status !== 'COMPLETED' ? `<button class="btn-action btn-action-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="markHrShiftCompleted('${escapeHtml(sh.id)}')">Terminer</button>` : 'OK'}</td>
+            </tr>`).join('')
+          : '<tr><td colspan="5" style="text-align:center; color:var(--color-slate-400);">Aucun shift planifié pour cette date.</td></tr>';
+
+        const att = attRes.attendance || [];
+        document.getElementById('hrAttendanceTableBody').innerHTML = att.length
+          ? att.map(a => `<tr>
+              <td><strong>${escapeHtml(a.staffName)}</strong></td>
+              <td><span class="chip ${a.status === 'PRESENT' ? 'chip-success' : 'chip-danger'}">${escapeHtml(a.status)}</span></td>
+              <td>${a.hoursWorked ?? '-'} h</td>
+              <td><small>${new Date(a.recordedAt).toLocaleTimeString('fr-DZ')}</small></td>
+            </tr>`).join('')
+          : '<tr><td colspan="4" style="text-align:center; color:var(--color-slate-400);">Aucun pointage enregistré pour cette date.</td></tr>';
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function createHrShift() {
+      const staffId = document.getElementById('hrShiftStaffSelect')?.value;
+      const date = document.getElementById('hrFilterDate')?.value || getTodayIso();
+      const station = document.getElementById('hrShiftStation')?.value || 'CHAUD';
+      const startTime = document.getElementById('hrShiftStart')?.value.trim() || '06:00';
+      const endTime = document.getElementById('hrShiftEnd')?.value.trim() || '14:00';
+      if (!staffId) { showToast('Sélectionnez un collaborateur', 'error'); return; }
+      try {
+        const res = await fetch(API + '/hr/shifts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ staffId, date, station, startTime, endTime }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Planification refusée');
+        showToast('Shift planifié avec succès !');
+        loadHrDashboard();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function markHrShiftCompleted(id) {
+      try {
+        const res = await fetch(`${API}/hr/shifts/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'COMPLETED' }),
+        });
+        if (!res.ok) throw new Error('Mise à jour refusée');
+        showToast('Shift terminé.');
+        loadHrDashboard();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function recordHrAttendance() {
+      const staffId = document.getElementById('hrAttStaffSelect')?.value;
+      const date = document.getElementById('hrFilterDate')?.value || getTodayIso();
+      const status = document.getElementById('hrAttStatus')?.value || 'PRESENT';
+      const hoursWorked = parseFloat(document.getElementById('hrAttHours')?.value || '8');
+      if (!staffId) { showToast('Sélectionnez un collaborateur', 'error'); return; }
+      try {
+        const res = await fetch(API + '/hr/attendance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ staffId, date, status, hoursWorked }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Pointage refusé');
+        showToast('Présence enregistrée !');
+        loadHrDashboard();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    let bulkImportMode = 'customers';
+    function openBulkImportModal(mode) {
+      bulkImportMode = mode;
+      const title = document.getElementById('bulkImportTitle');
+      const hint = document.getElementById('bulkImportHint');
+      const ta = document.getElementById('bulkImportTextarea');
+      if (mode === 'customers') {
+        title.innerText = 'Importer des Clients (CSV ou JSON)';
+        hint.innerText = 'Format CSV par ligne : Nom Contact;Téléphone;Adresse;Société (optionnel);CORPORATE|INDIVIDUAL';
+        ta.value = 'Ali Benali;0550112233;12 Rue Didouche Mourad, Alger;SARL Atlas;CORPORATE';
+      } else {
+        title.innerText = 'Importer des Ingrédients (CSV ou JSON)';
+        hint.innerText = 'Format CSV par ligne : Nom;KG|L|PIECE;Stock;SeuilMin;CoûtUnitaire;PERISHABLE_FRESH|NON_PERISHABLE';
+        ta.value = 'Lentilles Vertes;KG;30;10;290;NON_PERISHABLE';
+      }
+      document.getElementById('bulkImportModal').classList.add('active');
+    }
+
+    function closeBulkImportModal() { document.getElementById('bulkImportModal').classList.remove('active'); }
+
+    async function submitBulkImport() {
+      const raw = document.getElementById('bulkImportTextarea')?.value.trim() || '';
+      if (!raw) { showToast('Saisissez au moins une ligne', 'error'); return; }
+      try {
+        let rows;
+        if (raw.startsWith('[')) {
+          rows = JSON.parse(raw);
+        } else {
+          rows = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => {
+            const parts = line.split(/[;,]/).map(s => s.trim());
+            if (bulkImportMode === 'customers') {
+              return {
+                contactName: parts[0],
+                phone: parts[1],
+                deliveryAddress: parts[2],
+                companyName: parts[3] || undefined,
+                subscriptionType: parts[4] || undefined,
+              };
+            }
+            return {
+              name: parts[0],
+              unit: parts[1] || 'KG',
+              currentStock: parseFloat(parts[2] || '0'),
+              minimumThreshold: parseFloat(parts[3] || '5'),
+              unitCost: parseFloat(parts[4] || '0'),
+              storageType: parts[5] || 'NON_PERISHABLE',
+            };
+          });
+        }
+        const endpoint = bulkImportMode === 'customers' ? '/customers/import' : '/ingredients/import';
+        const res = await fetch(API + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Import échoué');
+        closeBulkImportModal();
+        showToast(`Import terminé : ${data.imported || 0} ajouté(s), ${data.updated || 0} mis à jour.`);
+        if (bulkImportMode === 'ingredients') loadInventoryData();
+        else initPlatform();
       } catch (err) { showToast(err.message, 'error'); }
     }
 

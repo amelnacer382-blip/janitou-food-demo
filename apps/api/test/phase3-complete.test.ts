@@ -232,5 +232,54 @@ test('Phase 1/2/3 completion — J-2/J-1 purchasing, HR module, imports/exports 
       }),
     });
     assert.equal(payHook.status, 201);
+
+    // 4. HR staff endpoint, closedDates blocking on POST /api/v1/orders & dashboard UI coverage
+    const hrStaffRes = await fetch(`${base}/api/v1/hr/staff`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(hrStaffRes.status, 200);
+    const hrStaffBody = (await hrStaffRes.json()) as { staff: Array<{ id: string }> };
+    assert.ok(hrStaffBody.staff.length >= 3);
+
+    const closedDate = '2026-12-31';
+    const settingsRes = await fetch(`${base}/api/v1/simple/settings`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ closedDates: [closedDate] }),
+    });
+    assert.equal(settingsRes.status, 200);
+
+    const closedOrderRes = await fetch(`${base}/api/v1/orders`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerId: 'cust-1',
+        deliveryDate: closedDate,
+        serviceTime: 'LUNCH',
+        items: [{ recipeId: 'rec-1', portions: 2 }],
+      }),
+    });
+    assert.equal(closedOrderRes.status, 409);
+    assert.deepEqual(janitouStore.generateOrdersFromSubscriptions(closedDate), []);
+
+    const dashRes = await fetch(`${base}/`);
+    assert.equal(dashRes.status, 200);
+    const dashHtml = await dashRes.text();
+    for (const marker of [
+      '/hr/shifts',
+      '/purchasing/schedule',
+      '/customers/import',
+      '/ingredients/import',
+      '/reports/custom-builder/excel',
+      '/delivery/vehicles',
+      '/transfer',
+      '/production/workshops',
+      '/production/work-orders',
+      '/system/backups',
+      '/system/restore',
+      'READ_ONLY',
+    ]) {
+      assert.ok(dashHtml.includes(marker), `Dashboard UI missing ${marker}`);
+    }
   }
 });

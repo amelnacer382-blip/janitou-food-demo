@@ -38,6 +38,15 @@ export async function handleHrRoutes(
   const actor = authenticatedStaff(req);
   const actorRef = actor ? { id: actor.id, name: actor.fullName } : undefined;
 
+  if (pathname === '/api/v1/hr/staff' && method === 'GET') {
+    const staff = janitouStore
+      .getStaffUsers()
+      .filter((u) => u.isActive)
+      .map((u) => ({ id: u.id, fullName: u.fullName, role: u.role, phone: u.phone }));
+    sendJson(res, 200, { staff });
+    return true;
+  }
+
   if (pathname === '/api/v1/hr/summary' && method === 'GET') {
     const date = searchParams.get('date') || new Date().toLocaleDateString('en-CA');
     sendJson(res, 200, { summary: janitouStore.getHrSummary(date) });

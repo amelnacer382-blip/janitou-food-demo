@@ -3119,6 +3119,9 @@ export class JanitouStore {
     deliveryAddress?: string;
     notes?: string;
   }): DbOrder {
+    if ((this.settings.closedDates || []).includes(data.deliveryDate)) {
+      throw new Error('ORDER_CLOSED');
+    }
     const customer = this.getCustomerById(data.customerId);
     const totalPortions = data.items.reduce((sum, item) => sum + item.portions, 0);
     const orderNumber = `JNT-${data.deliveryDate.replace(/-/g, '')}-${String(this.orders.length + 1).padStart(3, '0')}`;
@@ -4634,6 +4637,9 @@ export class JanitouStore {
   }
 
   public generateOrdersFromSubscriptions(date: string): DbOrder[] {
+    if ((this.settings.closedDates || []).includes(date)) {
+      return [];
+    }
     const dayNames = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
     const targetDay = dayNames[new Date(date).getDay()];
     const generatedOrders: DbOrder[] = [];
